@@ -1,4 +1,4 @@
-/* Roguelike.cpp
+ /* Roguelike.cpp
    Single-file, buildable C++17 example demonstrating Map and RNG primitives,
    with a small self-test (assertions) and ASCII map output.
 
@@ -41,7 +41,7 @@ public:
     Tile atc(int x, int y) const { return t[y * W + x]; }
     void fill(Tile val) { std::fill(t.begin(), t.end(), val); }
     void carveRoom(const Rect& r) {
-        for (int y = r.y; y < r.y + r.h; ++y)
+        for (int y = r.y; y < r.y + r.h; ++y) 
             for (int x = r.x; x < r.x + r.w; ++x)
                 if (in(x, y)) at(x, y) = Tile::Floor;
     }
@@ -104,15 +104,42 @@ int main() {
 
     auto [px, py] = map.randomFloor();
 
-    for (int y = 0; y < map.H; ++y) {
-        for (int x = 0; x < map.W; ++x) {
-            if (x == px && y == py) { std::cout << '@'; continue; }
-            Tile t = map.atc(x,y);
-            char c = (t == Tile::Wall ? '#' : (t == Tile::Floor ? '.' : '?'));
-            std::cout << c;
+    // Set terminal to raw mode for arrow key input
+    system("stty raw -echo");
+    while (true) {
+        // Clear screen (ANSI escape code)
+        std::cout << "\033[2J\033[1;1H";
+        for (int y = 0; y < map.H; ++y) {
+            for (int x = 0; x < map.W; ++x) {
+                if (x == px && y == py) { std::cout << '@'; continue; }
+                Tile t = map.atc(x,y);
+                char c = (t == Tile::Wall ? '#' : (t == Tile::Floor ? '.' : '?'));
+                std::cout << c;
+            }
+            std::cout << '\n';
         }
-        std::cout << '\n';
+        std::cout << "\nMove with arrow keys, q to quit: ";
+        std::cout.flush();
+        char c = getchar();
+        if (c == 'q' || c == 'Q') break;
+        int dx = 0, dy = 0;
+        if (c == '\033') { // ANSI escape sequence
+            char c1 = getchar();
+            if (c1 == '[') {
+                char c2 = getchar();
+                if (c2 == 'A') dy = -1; // Up
+                else if (c2 == 'B') dy = 1; // Down
+                else if (c2 == 'C') dx = 1; // Right
+                else if (c2 == 'D') dx = -1; // Left
+            }
+        }
+        int nx = px + dx, ny = py + dy;
+        if (map.in(nx, ny) && map.atc(nx, ny) == Tile::Floor) {
+            px = nx; py = ny;
+        }
     }
-
+    // Restore terminal mode
+    system("stty sane");
+    std::cout << "Goodbye!\n";
     return 0;
 }
